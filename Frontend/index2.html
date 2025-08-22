@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parking Management</title>
+<style>
+   body {
+    font-family: Arial, sans-serif;
+    background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1500&q=80') no-repeat center center fixed;
+    background-size: cover;
+    padding: 20px;
+    min-height: 100vh;
+    margin: 0;
+}
+    .container {
+        max-width: 800px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px #aaa;
+    }
+    h2 { text-align: center; }
+    input, select, button {
+        width: 100%;
+        padding: 8px;
+        margin: 6px 0;
+    }
+    button {
+        cursor: pointer;
+        background-color: #28a745;
+        color: white;
+        border: none;
+    }
+    button:hover {
+        background-color: #218838;
+    }
+    #parkingTable {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+    #parkingTable th, #parkingTable td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: center;
+    }
+    #parkingTable th {
+        background-color: #f2f2f2;
+    }
+    #loginForm {
+        margin-bottom: 20px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Admin Login -->
+    <div id="loginContainer">
+        <h2>Admin Login</h2>
+        <form id="loginForm">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+        <p id="loginMsg" style="color:red;"></p>
+    </div>
+
+    <!-- Parking Records Table -->
+    <div id="parkingRecords" style="display:none;">
+        <h2>All Parking Records</h2>
+        <table id="parkingTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Vehicle Number</th>
+                    <th>Date</th>
+                    <th>Time From</th>
+                    <th>Time To</th>
+                    <th>Vehicle Type</th>
+                </tr>
+            </thead>
+            <tbody id="parkingTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- Parking Submission Form -->
+    <div id="parkingFormContainer" style="display:none;">
+        <h2>Parking Submission Form</h2>
+        <form id="parkingForm">
+            <input type="text" id="name" placeholder="Enter Name" required>
+            <input type="text" id="vehicleNumber" placeholder="Enter Vehicle Number" required>
+            <input type="date" id="date" required>
+            <input type="time" id="timeFrom" required>
+            <input type="time" id="timeTo" required>
+            <select id="vehicleType" required>
+                <option value="">Select Vehicle Type</option>
+                <option value="2-wheeler">2-wheeler</option>
+                <option value="4-wheeler">4-wheeler</option>
+            </select>
+            <button type="submit">Submit Parking</button>
+        </form>
+        <p id="submitMsg" style="color:green;"></p>
+    </div>
+
+</div>
+
+<script>
+    // Admin Login Logic
+    const loginForm = document.getElementById('loginForm');
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const loginMsg = document.getElementById('loginMsg');
+
+        if(username === 'admin' && password === 'admin') {
+            loginMsg.innerText = '';
+            document.getElementById('loginContainer').style.display = 'none';
+            document.getElementById('parkingRecords').style.display = 'block';
+            document.getElementById('parkingFormContainer').style.display = 'block';
+            fetchParkingRecords();
+        } else {
+            loginMsg.innerText = 'Invalid username or password!';
+        }
+    });
+
+    // Fetch Parking Records
+    async function fetchParkingRecords() {
+        try {
+            const response = await fetch('http://localhost:8080/api/parking');
+            const data = await response.json();
+            const tbody = document.getElementById('parkingTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const row = `<tr>
+                    <td>${item.id}</td>
+                    <td>${item.name}</td>
+                    <td>${item.vehicleNumber}</td>
+                    <td>${item.date}</td>
+                    <td>${item.timeFrom}</td>
+                    <td>${item.timeTo}</td>
+                    <td>${item.vehicleType}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        } catch(err) {
+            console.error('Error fetching parking records', err);
+        }
+    }
+
+    // Parking Submission Logic
+    const parkingForm = document.getElementById('parkingForm');
+    parkingForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitMsg = document.getElementById('submitMsg');
+
+        const data = {
+            name: document.getElementById('name').value,
+            vehicleNumber: document.getElementById('vehicleNumber').value,
+            date: document.getElementById('date').value,
+            timeFrom: document.getElementById('timeFrom').value,
+            timeTo: document.getElementById('timeTo').value,
+            vehicleType: document.getElementById('vehicleType').value
+        };
+
+        try {
+            const response = await fetch('http://localhost:8080/api/parking', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if(response.ok) {
+                submitMsg.innerText = 'Parking submitted successfully!';
+                parkingForm.reset();
+                fetchParkingRecords(); // Refresh table
+            } else {
+                submitMsg.innerText = 'Failed to submit parking!';
+            }
+        } catch(err) {
+            console.error(err);
+            submitMsg.innerText = 'Error submitting parking!';
+        }
+    });
+</script>
+
+</body>
+</html>
